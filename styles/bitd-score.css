@@ -296,7 +296,8 @@ body.bitd-score-table-active #dice-box-canvas { z-index: 200 !important; }
 .bsg-prep select { flex: 1; }
 .bsg-clockname.is-concealed { opacity: .55; }
 .bitd-score-prep .window-content { display: flex; flex-direction: column; padding: 0; }
-.bsp { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.bitd-score-prep .bsp-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bsp { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .bitd-score-prep footer.bsg-nav { padding: 10px 14px; margin: 0; }
 .bsp fieldset { border: 1px solid #9d9a92; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 8px; margin: 0; }
 .bsp legend { font: 700 18px var(--bs-display); text-transform: uppercase; padding: 0 6px; }
