@@ -2,7 +2,7 @@ import { MOD, STEPS, CLOCK_SIZES } from "./data.mjs";
 import { getState, setState, buildContext, request, clockStyle } from "./state.mjs";
 import { openDowntime, startWizard, rereadCrew, resetWizard, rollEngagement, setManualEngagement, drawObstacles, beginScore, showScore, runningScores, clockOps, ruleLink } from "./score.mjs";
 import { captureFocus, restoreFocus, bindInteractions } from "./ui-common.mjs";
-import { listPreps, getPrep, npcRoleLabel, importPreps } from "./prep.mjs";
+import { listPreps, getPrep, npcRoleLabel, importPreps, deletePrep } from "./prep.mjs";
 import { openPrepEditor } from "./prep-app.mjs";
 import { startDebrief, debriefNav, factionOps, heatExtraOps, setManualEntanglement, applyHeatToSheet, rollEntanglement, finishDebrief, finishedScores } from "./debrief.mjs";
 import { PLANS } from "./data.mjs";
@@ -43,6 +43,7 @@ export class ScoreGMApp extends HandlebarsApplicationMixin(ApplicationV2) {
       newPrep: () => openPrepEditor(null),
       importPrep: ScoreGMApp.#importPrep,
       editPrep: (ev, t) => openPrepEditor(t.dataset.prep),
+      deletePrep: ScoreGMApp.#deletePrep,
       unlinkPrep: () => setState((st) => { st.prepId = null; }),
       debrief: (ev, t) => startDebrief(t.dataset.entry ?? getState().scoreId),
       dNext: () => debriefNav.next(),
@@ -153,14 +154,36 @@ export class ScoreGMApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static async #importPrep() {
-    const text = await foundry.applications.api.DialogV2.prompt({
+    const result = await foundry.applications.api.DialogV2.prompt({
       window: { title: "Vorbereitung importieren" },
       position: { width: 640 },
-      content: `<p>JSON einfügen – ein Score oder eine Liste von Scores. NPCs und Hindernis-Karten dürfen per Name angegeben werden.</p>
-        <textarea name="json" rows="16" style="width:100%;font-family:monospace;font-size:12px"></textarea>`,
-      ok: { label: "Importieren", callback: (event, button) => button.form.elements.json.value }
+      content: `<p>JSON-Datei wählen oder einfügen – ein Score oder eine Liste von Scores. NPCs und Hindernis-Karten dürfen per Name angegeben werden.</p>
+        <p><input type="file" name="file" accept=".json,application/json"></p>
+        <textarea name="json" rows="14" style="width:100%;font-family:monospace;font-size:12px" placeholder="… oder JSON hier einfügen"></textarea>
+        <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="replace" checked> Vorbereitungen mit gleichem Namen ersetzen (statt doppelt anlegen)</label>`,
+      ok: {
+        label: "Importieren",
+        callback: async (event, button) => {
+          const f = button.form.elements;
+          const file = f.file.files?.[0];
+          return { text: file ? await file.text() : f.json.value, replace: f.replace.checked };
+        }
+      }
     }).catch(() => null);
-    if (text?.trim()) await importPreps(text);
+    if (result?.text?.trim()) await importPreps(result.text, { replace: result.replace });
+  }
+
+  static async #deletePrep(ev, target) {
+    const id = target.dataset.prep;
+    const name = getPrep(id)?.name || "Unbenannt";
+    const ok = await foundry.applications.api.DialogV2.confirm({
+      window: { title: "Vorbereitung löschen" },
+      content: `<p>Vorbereitung <b>${foundry.utils.escapeHTML(name)}</b> samt Journal-Eintrag löschen?</p><p><i>Bereits gestartete Scores bleiben unverändert.</i></p>`
+    });
+    if (!ok) return;
+    await foundry.applications.instances.get(`bitd-score-prep-${id}`)?.close();
+    if (getState().prepId === id) await setState((st) => { st.prepId = null; });
+    await deletePrep(id);
   }
 
   static async #discardDebrief() {

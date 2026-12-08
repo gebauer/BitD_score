@@ -80,6 +80,13 @@ export async function savePrep(id, prep) {
   return entry;
 }
 
+export async function deletePrep(id) {
+  const e = game.journal.get(id);
+  if (!e?.getFlag(MOD, "prep")) return;
+  await e.delete();
+  Hooks.callAll(`${MOD}.prepsChanged`);
+}
+
 export async function markUsed(id, scoreId) {
   const e = game.journal.get(id);
   const prep = getPrep(id);
@@ -127,34 +134,45 @@ export const npcRoleLabel = roleLabel;
  * Import: JSON (ein Objekt oder eine Liste). NPCs und Hindernis-Karten
  * dürfen per Name angegeben werden und werden hier aufgelöst.
  * ------------------------------------------------------------------ */
-export async function importPreps(text) {
+export async function importPreps(text, { replace = true } = {}) {
   let data;
   try { data = JSON.parse(text); }
   catch (err) { ui.notifications.error(`Import: kein gültiges JSON (${err.message})`); return []; }
   const list = Array.isArray(data) ? data : [data];
   const deck = game.cards.getName(game.settings.get(MOD, "obstacleDeck"));
   const created = [];
+  const replaced = [];
   const missing = [];
+  const byName = (name) => {
+    const n = String(name ?? "").trim().toLowerCase();
+    return n ? game.journal.find((j) => String(j.getFlag(MOD, "prep")?.name ?? "").trim().toLowerCase() === n) : null;
+  };
   for (const raw of list) {
-    const p = foundry.utils.mergeObject(emptyPrep(), raw ?? {}, { inplace: false, insertKeys: true });
-    p.used = false; p.usedIn = null;
+    if (!raw || typeof raw !== "object") continue;
+    const p = foundry.utils.mergeObject(emptyPrep(), raw, { inplace: false, insertKeys: true });
+    const old = replace ? byName(p.name) : null;
+    // Beim Ersetzen bleibt der Verwendet-Status erhalten (der Score verweist darauf).
+    const oldFlag = old?.getFlag(MOD, "prep");
+    p.used = !!oldFlag?.used; p.usedIn = oldFlag?.usedIn ?? null;
     p.tier = p.tier === "" || p.tier == null ? null : Number(p.tier);
-    p.npcs = (p.npcs ?? []).map((n) => {
+    // Kurzformen zulassen: NPC als bloßer Name, Hindernis als bloßer Text
+    p.npcs = (Array.isArray(p.npcs) ? p.npcs : []).map((n) => typeof n === "string" ? { name: n, role: "target", public: false } : n).map((n) => {
       if (n.uuid) return n;
       const a = game.actors.find((x) => x.name.toLowerCase() === String(n.name ?? "").trim().toLowerCase());
       if (!a) missing.push(`NPC „${n.name}“`);
       return a ? { ...n, uuid: a.uuid, name: a.name, img: a.img } : { ...n, uuid: null, img: null };
     });
-    p.obstacles = (p.obstacles ?? []).map((o) => {
+    p.obstacles = (Array.isArray(p.obstacles) ? p.obstacles : []).map((o) => typeof o === "string" ? { kind: "text", text: o }
+      : o && typeof o === "object" ? { ...o, kind: o.kind ?? (o.cardId || (o.name && !o.text) ? "card" : "text") } : null).filter(Boolean).map((o) => {
       if (o.kind !== "card" || o.cardId) return o;
       const c = deck?.cards.find((x) => x.name.toLowerCase() === String(o.name ?? "").trim().toLowerCase());
       if (!c) { missing.push(`Karte „${o.name}“`); return { kind: "text", text: o.name ?? "" }; }
       return { kind: "card", cardId: c.id, name: c.name, img: c.faces?.[c.face ?? 0]?.img ?? c.faces?.[0]?.img ?? c.img };
     });
-    const entry = await savePrep(null, p);
-    if (entry) created.push(entry);
+    const entry = await savePrep(old?.id ?? null, p);
+    if (entry) (old ? replaced : created).push(entry);
   }
-  ui.notifications.info(`Import: ${created.length} Vorbereitung(en) angelegt.`);
+  ui.notifications.info(`Import: ${created.length} angelegt, ${replaced.length} ersetzt.`);
   if (missing.length) ui.notifications.warn(`Import: nicht gefunden – ${missing.join(", ")}. Als Name bzw. Freitext übernommen.`, { permanent: true });
   Hooks.callAll(`${MOD}.prepsChanged`);
   return created;

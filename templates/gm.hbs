@@ -29,7 +29,8 @@
     {{/if}}
     <h3>Vorbereitete Scores</h3>
     <ul class="bsg-list">
-      {{#each allPreps}}<li><span>{{#if used}}✓ {{/if}}{{name}}</span><button type="button" data-action="editPrep" data-prep="{{id}}"><i class="fa-solid fa-pen"></i> Bearbeiten</button></li>
+      {{#each allPreps}}<li><span>{{#if used}}✓ {{/if}}{{name}}</span><span><button type="button" data-action="editPrep" data-prep="{{id}}"><i class="fa-solid fa-pen"></i> Bearbeiten</button>
+        <button type="button" data-action="deletePrep" data-prep="{{id}}" data-tooltip="Vorbereitung löschen"><i class="fa-solid fa-trash"></i></button></span></li>
       {{else}}<li><span class="bsg-tip">Noch keine Vorbereitungen.</span></li>{{/each}}
     </ul>
     <div class="bsg-choices">
@@ -180,7 +181,7 @@
       <button type="button" class="bsg-clockface" data-action="clockTick" data-clock="{{id}}" aria-label="{{name}} weiterdrehen">
         <span class="bss-clock{{#if threat}} threat{{/if}}" style="{{style}}"></span>
       </button>
-      <span class="bsg-clockname{{#if hidden}} hidden{{/if}}">{{name}} <b>{{label}}</b>{{#if hidden}} <i>(verdeckt)</i>{{/if}}</span>
+      <span class="bsg-clockname{{#if hidden}} is-concealed{{/if}}">{{name}} <b>{{label}}</b>{{#if hidden}} <i>(verdeckt)</i>{{/if}}</span>
       <button type="button" data-action="clockHidden" data-clock="{{id}}" data-tooltip="{{#if hidden}}Aufdecken (Beamer zeigt sie){{else}}Verdecken{{/if}}"><i class="fa-solid {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></button>
       <button type="button" data-action="clockThreat" data-clock="{{id}}" data-tooltip="Bedrohung / Fortschritt umschalten"><i class="fa-solid {{#if threat}}fa-skull{{else}}fa-person-running{{/if}}"></i></button>
       <button type="button" data-action="clockRemove" data-clock="{{id}}" data-tooltip="Uhr löschen"><i class="fa-solid fa-trash"></i></button>

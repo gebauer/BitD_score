@@ -32,7 +32,7 @@ export class PrepEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static PARTS = { form: { template: `modules/${MOD}/templates/prep.hbs`, scrollable: [".bsp-scroll"] } };
 
-  get title() { return this.prep.name ? `Vorbereitung: ${this.prep.name}` : "Score vorbereiten"; }
+  get title() { return this.prep?.name ? `Vorbereitung: ${this.prep.name}` : "Score vorbereiten"; }
 
   async _prepareContext() {
     const p = this.prep;
@@ -132,7 +132,16 @@ export class PrepEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 }
 
-export function openPrepEditor(id = null) {
+export async function openPrepEditor(id = null) {
   if (!game.user.isGM) return;
-  new PrepEditor(id).render({ force: true });
+  try {
+    if (id && !getPrep(id)) return ui.notifications.warn("Vorbereitung nicht gefunden – wurde sie gelöscht?");
+    // Schon offen? Dann nach vorne holen statt ein zweites Fenster mit gleicher ID zu bauen.
+    const open = id && foundry.applications.instances.get(`bitd-score-prep-${id}`);
+    if (open) return open.render({ force: true }).then(() => open.bringToFront?.());
+    return await new PrepEditor(id).render({ force: true });
+  } catch (err) {
+    console.error(`${MOD} | Vorbereitung öffnen`, err);
+    ui.notifications.error(`Vorbereitung konnte nicht geöffnet werden: ${err.message}`);
+  }
 }

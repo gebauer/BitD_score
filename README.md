@@ -76,6 +76,7 @@ Im Wizard verknüpfst du die Vorbereitung im Hinweiskasten, sobald die Spieler i
 ### Import (JSON)
 
 SL-Fenster → **Importieren (JSON)** oder `game.modules.get("bitd-score").api.importPreps(text)`.
+JSON einfügen oder eine `.json`-Datei wählen. Standardmäßig wird eine Vorbereitung mit **gleichem Namen ersetzt** (gleicher Journal-Eintrag, Verwendet-Status bleibt), sonst neu angelegt; per Häkchen abschaltbar (`importPreps(text, { replace: false })`). Einzelne Vorbereitungen lassen sich im SL-Fenster über 🗑 löschen.
 Ein Objekt oder eine Liste im Vorbereitungs-Format. NPCs dürfen nur mit `name` angegeben werden (werden über den Actor-Namen verknüpft), Hindernis-Karten mit `{"kind":"card","name":"…"}` über den Kartennamen. Nicht Gefundenes wird als Name bzw. Freitext übernommen und gemeldet.
 
 ## Noch nicht drin
